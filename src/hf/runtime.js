@@ -245,9 +245,9 @@
         tl.set(cap, { autoAlpha: 1 }, start); tl.set(cap, { autoAlpha: 0 }, end);
         tl.from(cap, { y: px(20), scale: 0.92, duration: 0.18, ease: "back.out(2)" }, start);
         spans.forEach(([sp, at], k) => {
-          tl.set(sp, { color: A, scale: 1.12 }, at);
+          tl.set(sp, { color: A }, at);
           const next = spans[k + 1] ? spans[k + 1][1] : end;
-          tl.set(sp, { color: "#ffffff", scale: 1 }, next);
+          tl.set(sp, { color: "#ffffff" }, next);
         });
       }
     }
