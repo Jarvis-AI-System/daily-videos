@@ -1,8 +1,8 @@
 name: Daily videos
 
 on:
-  # schedule:              # turned on after YouTube setup is done
-  #   - cron: "30 1 * * *"  # every day 07:00 India time; each show goes public at its own US time (publishTime)
+  schedule:
+    - cron: "30 1 * * *"  # every day 07:00 India time; each show goes public at its own US time (publishTime)
   workflow_dispatch:        # "Run workflow" button
     inputs:
       channel:
