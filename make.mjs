@@ -91,12 +91,13 @@ try {
   if (flag("no-upload")) {
     log("upload skipped (--no-upload). Files are in", work);
   } else {
-    const refreshToken = process.env.YT_REFRESH_TOKEN; // one channel (Iris AI) for every show
+    const refreshToken = process.env.YT_REFRESH_TOKEN; // one channel for every show
     if (!refreshToken) throw new Error("No YouTube token yet (YT_REFRESH_TOKEN). Run: node auth.mjs");
-    const publishAt = nextPublish(ch.publishTime, ch.publishZone);
+    // Hand-started test uploads stay private (no publish time); daily runs are scheduled for US prime time.
+    const publishAt = process.env.UPLOAD_PRIVATE ? undefined : nextPublish(ch.publishTime, ch.publishZone);
     const v = await upload({
       file: video, thumb, title: script.title, description: desc, tags: script.tags,
-      categoryId: ch.categoryId, language: ch.languageCode, publishAt, privacy: ch.privacy || "public", refreshToken,
+      categoryId: ch.categoryId, language: ch.languageCode, publishAt, privacy: process.env.UPLOAD_PRIVATE ? "private" : (ch.privacy || "public"), refreshToken,
     });
     videoId = v.id;
     await notify(`✅ ${ch.name}: "${script.title}" (${mmss(duration)})\nhttps://youtu.be/${v.id}${publishAt ? `\nGoes public: ${publishAt}` : ""}`);

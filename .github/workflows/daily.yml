@@ -70,6 +70,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
           TEST_MINUTES: ${{ github.event.inputs.minutes }}
+          UPLOAD_PRIVATE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: |
           EXTRA=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.upload }}" != "true" ]; then EXTRA="--no-upload"; fi
