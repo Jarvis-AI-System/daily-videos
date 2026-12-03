@@ -1,0 +1,41 @@
+{
+  "name": "Daily AI",
+  "language": "English (simple, clear, for an international audience)",
+  "languageCode": "en",
+  "colors": {
+    "background": [
+      "#070b1a",
+      "#1a0f3d"
+    ],
+    "accent": "#00e5ff",
+    "accent2": "#ff3d81",
+    "accent3": "#7c4dff"
+  },
+  "footer": "Researched, written and narrated with AI tools. Facts come from the sources listed above.",
+  "privacy": "public",
+  "publishZone": "America/New_York",
+  "voice": "en-US-AndrewNeural",
+  "kokoroLang": "en-us",
+  "show": "AI in 60s",
+  "mode": "news",
+  "format": "short",
+  "minutes": 1,
+  "stories": 1,
+  "newsHours": 24,
+  "feeds": [
+    "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "https://openai.com/news/rss.xml",
+    "https://blog.google/technology/ai/rss/",
+    "https://huggingface.co/blog/feed.xml",
+    "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+    "https://arstechnica.com/ai/feed/",
+    "https://venturebeat.com/category/ai/feed/"
+  ],
+  "categoryId": 28,
+  "publishTime": "09:00",
+  "kokoroVoice": "af_heart",
+  "kokoroSpeed": 1.1,
+  "audience": "Scrolling viewers worldwide who want the single most important AI update of the day in under a minute.",
+  "style": "Punchy, high energy, one story only: the hook, what happened, why it matters, done."
+}

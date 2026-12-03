@@ -1,0 +1,30 @@
+{
+  "name": "Daily AI",
+  "language": "English (simple, clear, for an international audience)",
+  "languageCode": "en",
+  "colors": {
+    "background": [
+      "#070b1a",
+      "#1a0f3d"
+    ],
+    "accent": "#00e5ff",
+    "accent2": "#ff3d81",
+    "accent3": "#7c4dff"
+  },
+  "footer": "Researched, written and narrated with AI tools. Facts come from the sources listed above.",
+  "privacy": "public",
+  "publishZone": "America/New_York",
+  "voice": "en-US-AndrewNeural",
+  "kokoroLang": "en-us",
+  "show": "Daily Facts",
+  "mode": "evergreen",
+  "format": "short",
+  "minutes": 1,
+  "categoryId": 27,
+  "publishTime": "20:00",
+  "kokoroVoice": "af_heart",
+  "kokoroSpeed": 1.08,
+  "topicHints": "mind-blowing science, space, the human body, history mysteries, countries and geography, animals, inventions, records — things people share with friends",
+  "audience": "Curious viewers worldwide of all ages.",
+  "style": "Wonder-filled storyteller. Start with a surprising question or claim, then explain it simply with 2-3 striking details."
+}

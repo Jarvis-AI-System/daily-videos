@@ -1,6 +1,6 @@
-// One-time sign-in per channel. Opens Google in your browser; you pick the channel and click Allow.
+// One-time sign-in for the YouTube channel. Opens Google in your browser; you pick the channel and click Allow.
 // The long-lived token is saved to .env and (if the GitHub CLI is signed in) straight into the repo's Secrets.
-//   node auth.mjs --channel ai-news
+//   node auth.mjs
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,15 +8,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { ROOT, loadEnv } from "./src/util.js";
 
 loadEnv();
-const i = process.argv.indexOf("--channel");
-const id = i > 0 ? process.argv[i + 1] : null;
-if (!id) { console.error("Usage: node auth.mjs --channel <id>"); process.exit(1); }
+const id = "your channel";
 const { YT_CLIENT_ID: cid, YT_CLIENT_SECRET: secret } = process.env;
 if (!cid || !secret) { console.error("Put YT_CLIENT_ID and YT_CLIENT_SECRET in .env first (see README step 3)."); process.exit(1); }
 
 const PORT = 8765;
 const redirect = `http://127.0.0.1:${PORT}`;
-const name = `YT_REFRESH_TOKEN_${id.toUpperCase().replace(/-/g, "_")}`;
+const name = "YT_REFRESH_TOKEN";
 const url = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
   client_id: cid, redirect_uri: redirect, response_type: "code", access_type: "offline", prompt: "consent",
   scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",

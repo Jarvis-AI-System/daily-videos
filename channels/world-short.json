@@ -1,0 +1,39 @@
+{
+  "name": "Daily AI",
+  "language": "English (simple, clear, for an international audience)",
+  "languageCode": "en",
+  "colors": {
+    "background": [
+      "#070b1a",
+      "#1a0f3d"
+    ],
+    "accent": "#00e5ff",
+    "accent2": "#ff3d81",
+    "accent3": "#7c4dff"
+  },
+  "footer": "Researched, written and narrated with AI tools. Facts come from the sources listed above.",
+  "privacy": "public",
+  "publishZone": "America/New_York",
+  "voice": "en-US-AndrewNeural",
+  "kokoroLang": "en-us",
+  "show": "World Today",
+  "mode": "news",
+  "format": "short",
+  "minutes": 1,
+  "stories": 1,
+  "newsHours": 24,
+  "feeds": [
+    "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "https://www.theguardian.com/world/rss",
+    "https://feeds.npr.org/1004/rss.xml",
+    "https://www.aljazeera.com/xml/rss/all.xml",
+    "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+  ],
+  "categoryId": 25,
+  "publishTime": "17:00",
+  "kokoroVoice": "am_michael",
+  "kokoroSpeed": 1.1,
+  "audience": "Viewers worldwide who want to understand the biggest world story of the day in under a minute, neutrally.",
+  "style": "Neutral, calm, factual news explainer. No opinions, no sides. One story: what happened, why it matters."
+}

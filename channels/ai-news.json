@@ -1,35 +1,41 @@
 {
   "name": "Daily AI",
-  "mode": "news",
-  "format": "long",
-  "minutes": 9,
-  "stories": 5,
-  "newsHours": 48,
   "language": "English (simple, clear, for an international audience)",
   "languageCode": "en",
-  "voice": "en-US-AndrewNeural",
-  "voiceRate": "+5%",
-  "audience": "Viewers are curious people, students and builders who want to know what changed in AI today and why it matters to them.",
-  "style": "Fast, clear news anchor. Each story: what happened, why it matters, what to watch next. Confident, no hype words like 'insane' or 'game changer'.",
-  "categoryId": 28,
-  "privacy": "public",
-  "publishTimeIST": "18:00",
   "colors": {
     "background": [
-      "#0b0f1e",
-      "#1b1140"
+      "#070b1a",
+      "#1a0f3d"
     ],
-    "accent": "#00e5ff"
+    "accent": "#00e5ff",
+    "accent2": "#ff3d81",
+    "accent3": "#7c4dff"
   },
-  "footer": "This video was researched and narrated with the help of AI tools; facts come from the sources listed above.",
+  "footer": "Researched, written and narrated with AI tools. Facts come from the sources listed above.",
+  "privacy": "public",
+  "publishZone": "America/New_York",
+  "voice": "en-US-AndrewNeural",
+  "kokoroLang": "en-us",
+  "show": "AI News",
+  "mode": "news",
+  "format": "long",
+  "minutes": 8,
+  "stories": 5,
+  "newsHours": 36,
   "feeds": [
     "https://techcrunch.com/category/artificial-intelligence/feed/",
     "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
-    "https://venturebeat.com/category/ai/feed/",
     "https://openai.com/news/rss.xml",
     "https://blog.google/technology/ai/rss/",
     "https://huggingface.co/blog/feed.xml",
     "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-    "https://arstechnica.com/ai/feed/"
-  ]
+    "https://arstechnica.com/ai/feed/",
+    "https://venturebeat.com/category/ai/feed/"
+  ],
+  "categoryId": 28,
+  "publishTime": "14:00",
+  "kokoroVoice": "am_michael",
+  "kokoroSpeed": 1.05,
+  "audience": "Viewers are curious people, students and builders worldwide who want to know what changed in AI today and why it matters to them.",
+  "style": "Fast, clear news anchor. Each story: what happened, the key details, why it matters, what to watch next. Confident, no hype words like 'insane' or 'game changer'."
 }

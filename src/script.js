@@ -25,7 +25,7 @@ export async function research(ch, history) {
     if (Array.isArray(pick) && pick[0] && typeof pick[0] === "object" && !("index" in pick[0])) pick = pick[0];
     const raw = Array.isArray(pick) ? pick : pick.picks || pick.indices || Object.values(pick).find(Array.isArray) || [];
     const chosen = raw.map((x) => fresh[parseInt(typeof x === "object" ? x.index ?? x.id : x, 10)]).filter(Boolean).slice(0, ch.stories || 5);
-    if (chosen.length < 2) throw new Error(`Story picking failed: ${JSON.stringify(pick).slice(0, 200)}`);
+    if (chosen.length < Math.min(2, ch.stories || 5)) throw new Error(`Story picking failed: ${JSON.stringify(pick).slice(0, 200)}`);
     pick.theme ||= chosen.map((c) => c.title).join(" / ");
     for (const it of chosen) it.text = await readArticle(it.link);
     return { theme: pick.theme, sources: chosen };
@@ -43,35 +43,57 @@ export async function research(ch, history) {
 }
 
 // Step 2: write the spoken script plus title, description, tags and thumbnail text.
+const TYPES = `SCENE TYPES (pick the one that shows the sentence best; vary them, never the same type 3 times in a row):
+- "title":    {"kicker": "2-3 words", "headline": "max 7 words"}  — opening hook, chapter openers
+- "kinetic":  {"text": "max 9 words, wrap 1-2 key words in *stars*"} — punchy statements
+- "stat":     {"value": "a number from the material, e.g. \\"$80\\", \\"40%\\", \\"2.5M\\"", "label": "max 5 words", "context": "max 10 words"} — ONLY when a real number is in the material
+- "newscard": {"source": "outlet or company", "tag": "BREAKING|NEW|UPDATE|RESEARCH", "headline": "max 14 words"} — introducing a story
+- "list":     {"title": "max 5 words", "items": ["2-5 items, max 6 words each"]}
+- "compare":  {"left": {"label": "...", "value": "short"}, "right": {"label": "...", "value": "short"}} — before/after, A vs B
+- "quote":    {"quote": "max 20 words, a real quote from the material", "by": "who said it"}
+- "chart":    {"title": "max 5 words", "bars": [{"label": "short", "value": number, "unit": "% or M or $ etc"}]} — 2-6 real numbers only
+- "timeline": {"title": "max 5 words", "events": [{"when": "date/year", "what": "max 6 words"}]} — 3-5 events
+- "footage":  {"query": "2-4 word stock video search, concrete and visual", "label": "max 6 words"} — real-world moments (people, places, products)
+- "outro":    {"text": "max 7 words"} — last scene only`;
+
+// Step 2: write the spoken script, scene designs, title, description, tags and thumbnail text.
 export async function writeScript(ch, res, minutes) {
-  const words = Math.round(minutes * 150);
+  const short = ch.format === "short";
+  const words = short ? 130 : Math.round(minutes * 150);
   const material = res.sources.length
     ? res.sources.map((s, i) => `STORY ${i + 1}: ${s.title} (${s.source}, ${s.link})\n${s.text || s.summary}`).join("\n\n")
     : `TOPIC: ${res.theme}\nFACTS:\n- ${res.facts.join("\n- ")}`;
+  const perStory = res.sources.length ? Math.round((words - 80) / res.sources.length) : 0;
 
-  const out = await ask(
-    `Write a YouTube ${ch.format === "short" ? "Short (vertical, under 58 seconds)" : "video"} for the channel "${ch.name}".\n` +
-    `${ch.audience}\nStyle: ${ch.style}\nLanguage of narration: ${ch.language}.\nToday is ${today()}.\n` +
-    `Length: about ${words} spoken words in total.\n\n` +
-    `RULES:\n- Use ONLY facts found in the material below. Never invent numbers, quotes, dates or names.\n` +
-    `- First scene is a hook that makes people stay; say what they will get. No "Hey guys", no "welcome back".\n` +
-    `- Plain spoken English, short sentences, one idea per scene. Explain jargon in a few words.\n` +
-    `- End with a one-line takeaway and a short natural ask to subscribe.\n` +
-    `- No financial advice (never tell viewers to buy or sell anything).\n\n` +
-    `MATERIAL:\n${material}\n\n` +
-    `Answer JSON exactly like this:\n{\n` +
-    ` "title": "click-worthy but honest YouTube title, max 85 characters, leads with the single biggest story or idea; never starts with the channel name or a date",\n` +
-    ` "thumbnail": {"headline": "2-4 BIG WORDS naming the biggest story/idea (a name, number or surprise), never generic like 'AI news today'", "sub": "max 5 words", "query": "2-4 word stock photo search for the background"},\n` +
-    ` "description": "2 short paragraphs for YouTube search: what the video covers, keywords used naturally. No links, no hashtags, no < or > characters.",\n` +
-    ` "tags": ["12-18 search tags, most specific first"],\n` +
-    ` "hashtags": ["#three", "#hashtags", "#max"],\n` +
-    ` "sections": [ {"heading": "chapter name, max 5 words", "scenes": [ {"say": "1-2 spoken sentences", "show": "2-5 words of on-screen text", "query": "2-4 word stock VIDEO search showing this scene, concrete and visual"} ] } ]\n}\n` +
-    `Use ${res.sources.length ? "one section per story plus an intro and an outro section" : "4-7 sections"}.`,
-    { json: true, temperature: 0.7 });
+  let feedback = "";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const out = await ask(
+      `Write a YouTube ${short ? "Short (vertical 9:16, 45-55 seconds, ONE story or ONE fact, fast and punchy)" : "video (16:9)"} for the channel "${ch.name}" (show: ${ch.show || ch.name}).\n` +
+      `${ch.audience}\nStyle: ${ch.style}\nLanguage of narration: ${ch.language}.\nToday is ${today()}.\n` +
+      `LENGTH: ${words} spoken words in total (count them).${perStory && !short ? ` Each story section must have about ${perStory} words across 4-8 scenes.` : ""}\n${feedback}\n` +
+      `RULES:\n- Use ONLY facts found in the material below. Never invent numbers, quotes, dates or names.\n` +
+      `- Scene 1 is a hook that makes people stay${short ? " (first 2 seconds decide everything)" : "; say what they will get"}. No "Hey guys", no "welcome back".\n` +
+      `- Plain spoken English, short sentences. Each scene's "say" is 1-3 sentences (12-35 words). Explain jargon in a few words.\n` +
+      `- End with a one-line takeaway and a short natural ask to ${short ? "follow" : "subscribe"} (last scene type "outro").\n` +
+      `- No financial advice (never tell viewers to buy or sell anything).\n\n${TYPES}\n\n` +
+      `MATERIAL:\n${material}\n\n` +
+      `Answer JSON exactly like this:\n{\n` +
+      ` "title": "click-worthy but honest title, max ${short ? 70 : 85} characters, leads with the biggest story or idea; never starts with the channel name or a date",\n` +
+      ` "thumbnail": {"headline": "2-4 BIG WORDS naming the biggest story/idea (a name, number or surprise), never generic", "sub": "max 5 words", "query": "2-4 word stock photo search for the background"},\n` +
+      ` "description": "2 short paragraphs for YouTube search: what the video covers, keywords used naturally. No links, no hashtags, no < or > characters.",\n` +
+      ` "tags": ["12-18 search tags, most specific first"],\n` +
+      ` "hashtags": ["#three", "#hashtags", "#max"],\n` +
+      ` "sections": [ {"heading": "chapter name, max 5 words", "scenes": [ {"say": "spoken words", "type": "one of the scene types", ...that type's fields } ] } ]\n}\n` +
+      (short ? `Use 1 section with 6-9 scenes.` : `Use ${res.sources.length ? "one section per story plus an intro and an outro section" : "5-7 sections"}.`),
+      { json: true, temperature: 0.7 });
 
-  const scenes = (out.sections || []).flatMap((s) => (s.scenes || []).map((sc) => ({ ...sc, heading: s.heading })));
-  if (scenes.length < 3) throw new Error("Script came back too short");
-  const spoken = scenes.reduce((n, s) => n + s.say.split(/\s+/).length, 0);
-  log(`script: "${out.title}" — ${out.sections.length} chapters, ${scenes.length} scenes, ${spoken} words`);
-  return { ...out, scenes };
+    const scenes = (out.sections || []).flatMap((s) => (s.scenes || []).filter((sc) => sc.say).map((sc) => ({ ...sc, heading: s.heading })));
+    const spoken = scenes.reduce((n, s) => n + s.say.split(/\s+/).length, 0);
+    const types = scenes.reduce((m, s) => ((m[s.type] = (m[s.type] || 0) + 1), m), {});
+    log(`script try ${attempt}: "${out.title}" — ${out.sections?.length} chapters, ${scenes.length} scenes, ${spoken}/${words} words, types ${JSON.stringify(types)}`);
+    if (scenes.length >= 3 && spoken >= words * (short ? 0.7 : 0.8)) return { ...out, scenes };
+    feedback = `IMPORTANT: your last draft had only ${spoken} words. It MUST reach about ${words} words: give each story more scenes (what happened, details, why it matters, what's next).`;
+    if (attempt === 3 && scenes.length >= 3) return { ...out, scenes };
+  }
+  throw new Error("Script came back too short");
 }

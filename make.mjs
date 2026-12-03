@@ -1,12 +1,13 @@
-// Makes one video for one channel, start to finish, and uploads it.
-//   node make.mjs --channel ai-news            (make + upload)
-//   node make.mjs --channel ai-news --no-upload --minutes 2   (test on the laptop)
+// Makes one video for one show, start to finish, and uploads it to the channel.
+//   node make.mjs --channel ai-news                         (make + upload)
+//   node make.mjs --channel ai-news --no-upload --minutes 2 (test only)
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, loadEnv, log, readJson, writeJson } from "./src/util.js";
 import { research, writeScript } from "./src/script.js";
 import { voiceAll } from "./src/voice.js";
-import { renderVideo, renderThumbnail } from "./src/render.js";
+import { renderThumbnail } from "./src/render.js";
+import { buildAndRender } from "./src/hf/build.js";
 import { findPhoto } from "./src/stock.js";
 import { upload } from "./src/youtube.js";
 import { notify } from "./src/notify.js";
@@ -30,14 +31,25 @@ const history = readJson(historyFile, []);
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// Next occurrence of the channel's publish time (India time), as an ISO string for YouTube.
-function nextPublish(hhmm) {
+// Next occurrence of a wall-clock time in a time zone (default US Eastern, where most foreign viewers are),
+// daylight saving handled by the zone itself. Returns an ISO string for YouTube's publishAt.
+function nextPublish(hhmm, zone = "America/New_York") {
   if (!hhmm) return null;
   const [h, m] = hhmm.split(":").map(Number);
+  const offsetMin = (d) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(d).map((x) => [x.type, x.value]));
+    return (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - d.getTime()) / 60000;
+  };
   const now = new Date();
-  const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m) - 330 * 60e3);
-  while (t - now < 30 * 60e3) t.setUTCDate(t.getUTCDate() + 1);
-  return t.toISOString();
+  for (let add = 0; add < 3; add++) {
+    const day = new Date(now.getTime() + add * 864e5);
+    const local = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(day).split("-").map(Number);
+    let t = Date.UTC(local[0], local[1] - 1, local[2], h, m);
+    t -= offsetMin(new Date(t)) * 60000;
+    if (t - now.getTime() > 30 * 60e3) return new Date(t).toISOString();
+  }
+  return null;
 }
 
 try {
@@ -49,7 +61,7 @@ try {
 
   await voiceAll(script.scenes, ch, path.join(work, "voice"));
   const video = path.join(work, "video.mp4");
-  const { duration, chapters } = await renderVideo(script, ch, work, video);
+  const { duration, chapters } = await buildAndRender(script, ch, work, video);
   log(`video: ${mmss(duration)} -> ${video}`);
 
   const photo = await findPhoto(script.thumbnail?.query || script.title, path.join(work, "clips"));
@@ -71,9 +83,9 @@ try {
   if (flag("no-upload")) {
     log("upload skipped (--no-upload). Files are in", work);
   } else {
-    const refreshToken = process.env.YT_REFRESH_TOKEN || process.env[`YT_REFRESH_TOKEN_${id.toUpperCase().replace(/-/g, "_")}`];
-    if (!refreshToken) throw new Error(`No YouTube token for ${id}. Run: node auth.mjs --channel ${id}`);
-    const publishAt = nextPublish(ch.publishTimeIST);
+    const refreshToken = process.env.YT_REFRESH_TOKEN; // one channel (Iris AI) for every show
+    if (!refreshToken) throw new Error("No YouTube token yet (YT_REFRESH_TOKEN). Run: node auth.mjs");
+    const publishAt = nextPublish(ch.publishTime, ch.publishZone);
     const v = await upload({
       file: video, thumb, title: script.title, description: desc, tags: script.tags,
       categoryId: ch.categoryId, language: ch.languageCode, publishAt, privacy: ch.privacy || "public", refreshToken,

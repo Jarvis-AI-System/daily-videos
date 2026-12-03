@@ -21,11 +21,11 @@ export function log(...a) {
   console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 }
 
-export function run(cmd, args, { quiet = true } = {}) {
+export function run(cmd, args, { quiet = true, cwd } = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], cwd });
     let out = "", err = "";
-    p.stdout.on("data", (d) => (out += d));
+    p.stdout.on("data", (d) => { out += d; if (!quiet) process.stdout.write(d); });
     p.stderr.on("data", (d) => { err += d; if (!quiet) process.stderr.write(d); });
     p.on("error", reject);
     p.on("close", (code) =>
