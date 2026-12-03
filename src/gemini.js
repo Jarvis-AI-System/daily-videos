@@ -6,11 +6,13 @@ function models() {
   return [...new Set(list.filter(Boolean))];
 }
 
-export async function ask(prompt, { json = false, temperature = 0.8 } = {}) {
+// images: optional list of { label, jpeg: Buffer } shown to the model before the prompt
+export async function ask(prompt, { json = false, temperature = 0.8, images = [] } = {}) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is missing");
+  const parts = images.flatMap((im) => [{ text: im.label }, { inline_data: { mime_type: "image/jpeg", data: im.jpeg.toString("base64") } }]);
   const body = {
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
     generationConfig: { temperature, maxOutputTokens: 65536, ...(json ? { responseMimeType: "application/json" } : {}) },
   };
   let lastErr;

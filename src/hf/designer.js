@@ -41,6 +41,10 @@ kinetic typography synced to the words, numbers that count, diagrams that build,
 Something new must happen on screen at least every 1.5 seconds. Animate IN on the matching spoken word (use the word timing). End every scene in a clean held state 0.2 s before its end.
 NEVER: plain centered text alone, bullet points without motion design, clip-art, emoji, lorem ipsum, invented facts or numbers not in the voice line.
 
+FOOTAGE SCENES: the stock video IS the hero. It must stay clearly visible: no full-frame background, no overlay darker than 35% over the whole frame;
+use a local gradient or panel only behind the text. Graphics sit on top of the footage like a premium news/explainer edit.
+FILL THE FRAME: the main element (headline, number, card, diagram) must be big — at least 35% of the frame height in total — and sit in the
+centre band, not stuck at the top. No large empty areas; if the voice line is short, make the type huge.
 LAYOUT: everything inside the 90% safe box. The bottom ${ctx.portrait ? "35%" : "22%"} of the frame is RESERVED for captions — put nothing important there.
 ${ctx.portrait ? "Vertical: big type (headlines 110-160px), stack vertically, use the top 65%." : "Landscape: headlines 90-150px, use the full width, asymmetry welcome."}
 
@@ -104,6 +108,40 @@ function harden(html, id, photo) {
     .replace(/url\((['"]?)(https?:)?\/\/[^)]*\)/gi, "none");
   return html.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) =>
     `<script>try{${body}}catch(e){console.error("scene ${id}",e);}window.__timelines=window.__timelines||{};if(!window.__timelines["${id}"])window.__timelines["${id}"]=gsap.timeline({paused:true});</script>`);
+}
+
+// Creative-director pass: Gemini LOOKS at a still of every designed scene, scores it, and redesigns the weak ones.
+// frames: { [sceneId]: jpeg Buffer }. Keeps the old design if a redesign fails.
+export async function reviewScenes(scenes, frames, ctx, compDir) {
+  const ids = Object.keys(frames);
+  if (!ids.length) return { reviewed: 0, redone: 0 };
+  const [W, H] = ctx.portrait ? [1080, 1920] : [1920, 1080];
+  let reviews = [];
+  for (let i = 0; i < ids.length; i += 6) {
+    const chunk = ids.slice(i, i + 6);
+    try {
+      const out = await ask(`You are the creative director of a top YouTube channel (${ctx.portrait ? "vertical Shorts" : "16:9 videos"}). Above are mid-scene stills from the edit.
+Score each 1-10 against top-tier channels (Vox, Johnny Harris, ColdFusion, MKBHD Shorts). Be strict: 7 = good enough to publish.
+Look for: text too small or unreadable, overlapping or cut-off text, large empty areas, footage hidden under dark layers, weak hierarchy, things in the
+bottom ${ctx.portrait ? "35%" : "22%"} caption zone, broken or placeholder-looking layout, boring centered text.
+Answer JSON: {"reviews":[{"id":"s01","score":6,"problems":"concrete fixes, e.g. headline 2x bigger, move card to centre, lighten overlay"}]}`,
+        { json: true, temperature: 0.2, images: chunk.map((id) => ({ label: `SCENE ${id}: "${scenes.find((s) => s.id === id).say.replace(/\*/g, "").slice(0, 120)}"`, jpeg: frames[id] })) });
+      reviews.push(...(out.reviews || []));
+    } catch (e) { log("review failed:", e.message.slice(0, 150)); }
+  }
+  const weak = reviews.filter((r) => r.score < 7 && frames[r.id]);
+  log(`review: ${reviews.map((r) => `${r.id}=${r.score}`).join(" ")} — redesigning ${weak.length}`);
+  let redone = 0;
+  for (const r of weak) {
+    const s = scenes.find((x) => x.id === r.id);
+    try {
+      const out = await ask(`${CONTRACT(W, H, ctx)}\n\nThe still above is this scene mid-way. The creative director scored it ${r.score}/10: ${r.problems}\n` +
+        `Redesign it to reach 9/10. Keep the same timing and words.\n\n${brief(s, scenes.indexOf(s), { count: scenes.length })}\n\nCURRENT FILE:\n${fs.readFileSync(path.join(compDir, `${s.id}.html`), "utf8")}\n\n` +
+        `Answer JSON: {"html":"<template ...>...</template>"}`, { json: true, temperature: 0.7, images: [{ label: `CURRENT ${s.id}`, jpeg: frames[s.id] }] });
+      if (out.html?.includes(`data-composition-id="${s.id}"`)) { fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(out.html, s.id, s.photo)); redone++; }
+    } catch (e) { log("redesign failed:", s.id, e.message.slice(0, 120)); }
+  }
+  return { reviewed: reviews.length, redone, scores: reviews };
 }
 
 // Ask Gemini to fix scenes the HyperFrames checker flagged; scenes still failing fall back to built-in templates.

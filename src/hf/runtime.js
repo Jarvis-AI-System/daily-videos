@@ -217,7 +217,8 @@
       (T[s.type] || T.kinetic)(s, box, s.start, s.dur);
     }
 
-    if (i > 0) {
+    // my full-screen wipes clash with AI-designed scenes; only use them between two template scenes
+    if (i > 0 && !s.design && !V.scenes[i - 1].design) {
       const kind = transitions[(i * 7 + V.seed) % transitions.length];
       const t = s.start;
       if (kind === "wipe") {

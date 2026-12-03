@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, run, log, duration } from "../util.js";
 import { findClip, findPhoto } from "../stock.js";
-import { designScenes, repairScenes, SFX } from "./designer.js";
+import { designScenes, repairScenes, reviewScenes, SFX } from "./designer.js";
 
 const HF = "hyperframes@0.10.10";
 const HF_SHA = "6aee7fec1652744b90d522576879c5528ea21eb4";
@@ -47,7 +47,7 @@ async function sfxFiles(dir) {
 // Run the HyperFrames checker and collect its ERRORS per scene file (warnings are ignored).
 async function lintProblems(proj) {
   let text = "";
-  try { text = await run("npx", ["-y", HF, "lint", "--json"], { cwd: proj }); } catch (err) { text = String(err.message); }
+  try { text = await run("npx", ["-y", HF, "lint", "--json"], { cwd: proj }); } catch (err) { text = (err.stdout || "") + "\n" + String(err.message); }
   const problems = {};
   let parsed = null;
   try { parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { /* not JSON */ }
@@ -157,6 +157,30 @@ ${sfxTags.join("\n")}
 `);
   };
   writeIndex();
+
+  // Creative-director pass: snapshot every designed scene mid-way, Gemini looks at the stills and redesigns weak ones
+  const reviewDir = path.join(work, "review");
+  try {
+    const designed = script.scenes.filter((s) => s.design);
+    const at = designed.map((s) => (s.start + s.dur * 0.6).toFixed(2));
+    if (at.length) {
+      fs.rmSync(reviewDir, { recursive: true, force: true });
+      await run("npx", ["-y", HF, "snapshot", ".", "--at", at.join(","), "--no-end", "-o", reviewDir], { cwd: proj });
+      const pngs = fs.readdirSync(reviewDir).filter((f) => /^frame-\d+.*\.png$/.test(f)).sort();
+      const frames = {};
+      for (const [k, f] of pngs.entries()) {
+        if (!designed[k]) continue;
+        const jpg = path.join(reviewDir, `${designed[k].id}.jpg`);
+        await run("ffmpeg", ["-y", "-v", "error", "-i", path.join(reviewDir, f), "-vf", "scale=540:-2", "-q:v", "4", jpg]);
+        frames[designed[k].id] = fs.readFileSync(jpg);
+      }
+      const r = await reviewScenes(script.scenes, frames, ctx, comps);
+      script.review = r.scores;
+      writeIndex();
+    }
+  } catch (e) {
+    log("review skipped:", e.message.slice(0, 200));
+  }
 
   // HyperFrames checker → Gemini repairs flagged scenes → anything still broken uses the built-in template
   const first = await lintProblems(proj);

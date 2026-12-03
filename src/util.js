@@ -29,7 +29,7 @@ export function run(cmd, args, { quiet = true, cwd } = {}) {
     p.stderr.on("data", (d) => { err += d; if (!quiet) process.stderr.write(d); });
     p.on("error", reject);
     p.on("close", (code) =>
-      code === 0 ? resolve(out) : reject(new Error(`${cmd} exited ${code}\n${err.slice(-1500)}`)));
+      code === 0 ? resolve(out) : reject(Object.assign(new Error(`${cmd} exited ${code}\n${err.slice(-1500)}`), { stdout: out })));
   });
 }
 
