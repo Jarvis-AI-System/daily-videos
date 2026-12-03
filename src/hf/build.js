@@ -172,8 +172,18 @@ ${sfxTags.join("\n")}
 
   log(`hyperframes: rendering ${total.toFixed(1)} s at ${W}x${H} — ${script.scenes.filter((s) => s.design).length} designed scenes, ${videos.length} footage, ${sfx.length} sfx`);
   const t0 = Date.now();
-  await run("npx", ["-y", HF, "render", "--output", path.resolve(outFile), "--fps", "30", "--quality", "standard", "--workers", "4"], { cwd: proj, quiet: false });
-  log(`hyperframes: rendered in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  const render = () => run("npx", ["-y", HF, "render", "--output", path.resolve(outFile), "--fps", "30", "--quality", "standard", "--workers", "4"], { cwd: proj, quiet: false });
+  try {
+    await render();
+  } catch (e) {
+    // Safety level 2: drop the AI-designed scenes (keep footage, voice, sound) and render with the built-in templates.
+    log(`hyperframes: full render failed (${e.message.slice(0, 300)}) — retrying with built-in scene templates`);
+    for (const s of script.scenes) s.design = null;
+    writeIndex();
+    await render();
+    script.fallback = "templates";
+  }
+  log(`hyperframes: rendered in ${((Date.now() - t0) / 60000).toFixed(1)} min${script.fallback ? " (template fallback)" : ""}`);
 
   const chapters = [];
   for (const s of script.scenes) if (!chapters.length || chapters.at(-1).heading !== s.heading) chapters.push({ heading: s.heading, at: s.start });

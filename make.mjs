@@ -6,7 +6,7 @@ import path from "node:path";
 import { ROOT, loadEnv, log, readJson, writeJson } from "./src/util.js";
 import { research, writeScript } from "./src/script.js";
 import { voiceAll } from "./src/voice.js";
-import { renderThumbnail } from "./src/render.js";
+import { renderThumbnail, renderVideo } from "./src/render.js";
 import { buildAndRender } from "./src/hf/build.js";
 import { findPhoto } from "./src/stock.js";
 import { upload } from "./src/youtube.js";
@@ -61,7 +61,15 @@ try {
 
   await voiceAll(script.scenes, ch, path.join(work, "voice"));
   const video = path.join(work, "video.mp4");
-  const { duration, chapters } = await buildAndRender(script, ch, work, video);
+  let duration, chapters;
+  try {
+    ({ duration, chapters } = await buildAndRender(script, ch, work, video));
+  } catch (e) {
+    // Safety level 3: HyperFrames itself failed twice — make the video with the simple FFmpeg renderer so the day is never lost.
+    log(`HyperFrames failed twice (${e.message.slice(0, 300)}) — using the simple renderer`);
+    await notify(`⚠️ ${ch.name}: HyperFrames failed, used the simple renderer. ${e.message.slice(0, 200)}`);
+    ({ duration, chapters } = await renderVideo(script, ch, work, video));
+  }
   log(`video: ${mmss(duration)} -> ${video}`);
 
   const photo = await findPhoto(script.thumbnail?.query || script.title, path.join(work, "clips"));
