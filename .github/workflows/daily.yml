@@ -22,12 +22,12 @@ permissions:
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 355     # GitHub hard limit is 360
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        channel: [ai-news, ai-short, world-short, facts-short]
+        channel: [ai-news, ai-short]   # world-short and facts-short are kept in channels/ but not run daily
     steps:
       - name: Skip shows not asked for
         id: gate

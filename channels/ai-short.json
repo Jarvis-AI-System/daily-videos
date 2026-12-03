@@ -13,7 +13,7 @@
   },
   "footer": "Researched, written and narrated with AI tools. Facts come from the sources listed above.",
   "privacy": "public",
-  "publishZone": "America/New_York",
+  "publishZone": "Asia/Kolkata",
   "voice": "en-US-AndrewNeural",
   "kokoroLang": "en-us",
   "show": "AI in 60s",
@@ -33,7 +33,7 @@
     "https://venturebeat.com/category/ai/feed/"
   ],
   "categoryId": 28,
-  "publishTime": "09:00",
+  "publishTime": "03:30",
   "kokoroVoice": "af_heart",
   "kokoroSpeed": 1.1,
   "audience": "Scrolling viewers worldwide who want the single most important AI update of the day in under a minute.",
