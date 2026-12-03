@@ -198,11 +198,24 @@
   // ---------- Build scenes, transitions, captions ----------
   const transitions = ["wipe", "iris", "flash", "slice"];
   V.scenes.forEach((s, i) => {
-    const box = el("div", "scene t-" + s.type);
-    if (s.clip) box.classList.add("has-clip");
-    showFor(box, s.start, s.dur);
-    gsap.set(box, { autoAlpha: 0 });
-    (T[s.type] || T.kinetic)(s, box, s.start, s.dur);
+    // footage: slow push-in / pull-out so it never sits still
+    if (s.clip) {
+      const v = document.getElementById("v-" + s.id);
+      if (v) tl.fromTo(v, { scale: i % 2 ? 1.14 : 1 }, { scale: i % 2 ? 1 : 1.14, duration: s.dur, ease: "none" }, s.start);
+    }
+    // scenes the AI designer made live in their own sub-composition; the rest use the built-in templates
+    let box = null;
+    if (!s.design) {
+      box = el("div", "scene t-" + s.type);
+      if (s.clip) box.classList.add("has-clip");
+      if (s.photo && !s.clip) {
+        const ph = el("img", "photo-bg", box); ph.src = "assets/" + s.photo; box.classList.add("has-clip");
+        tl.fromTo(ph, { scale: 1.02 }, { scale: 1.15, duration: s.dur, ease: "none" }, s.start);
+      }
+      showFor(box, s.start, s.dur);
+      gsap.set(box, { autoAlpha: 0 });
+      (T[s.type] || T.kinetic)(s, box, s.start, s.dur);
+    }
 
     if (i > 0) {
       const kind = transitions[(i * 7 + V.seed) % transitions.length];
@@ -219,7 +232,7 @@
       } else if (kind === "flash") {
         const f = el("div", "tw tw-flash");
         tl.fromTo(f, { autoAlpha: 0 }, { autoAlpha: 0.85, duration: 0.12, yoyo: true, repeat: 1 }, t - 0.12);
-        tl.from(box, { scale: 1.15, filter: "blur(12px)", duration: 0.45, ease: "power3.out" }, t);
+        if (box) tl.from(box, { scale: 1.15, filter: "blur(12px)", duration: 0.45, ease: "power3.out" }, t);
       } else {
         for (let k = 0; k < 5; k++) {
           const sl = el("div", "tw tw-slice"); sl.style.top = `${k * 20}%`;

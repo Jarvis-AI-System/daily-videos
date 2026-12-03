@@ -18,6 +18,7 @@ video.clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 .scene { position: absolute; inset: 0; z-index: 3; perspective: calc(1600 * var(--u)); padding: calc(110 * var(--u)) calc(140 * var(--u)); display: flex; flex-direction: column; justify-content: center; gap: calc(34 * var(--u)); }
 .portrait .scene { padding: calc(260 * var(--u)) calc(80 * var(--u)) calc(520 * var(--u)); }
 .c-center { align-items: center; text-align: center; }
+.photo-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .has-clip::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.65)); z-index: -1; }
 .w { display: inline-block; transform-origin: 50% 100%; }
 .hot { --hl: 0; position: relative; color: #0b0b12; z-index: 0; }

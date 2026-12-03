@@ -11,7 +11,7 @@ export async function ask(prompt, { json = false, temperature = 0.8 } = {}) {
   if (!key) throw new Error("GEMINI_API_KEY is missing");
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { temperature, maxOutputTokens: 16384, ...(json ? { responseMimeType: "application/json" } : {}) },
+    generationConfig: { temperature, maxOutputTokens: 65536, ...(json ? { responseMimeType: "application/json" } : {}) },
   };
   let lastErr;
   for (let round = 0; round < 3; round++) {

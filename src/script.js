@@ -54,7 +54,11 @@ const TYPES = `SCENE TYPES (pick the one that shows the sentence best; vary them
 - "chart":    {"title": "max 5 words", "bars": [{"label": "short", "value": number, "unit": "% or M or $ etc"}]} — 2-6 real numbers only
 - "timeline": {"title": "max 5 words", "events": [{"when": "date/year", "what": "max 6 words"}]} — 3-5 events
 - "footage":  {"query": "2-4 word stock video search, concrete and visual", "label": "max 6 words"} — real-world moments (people, places, products)
-- "outro":    {"text": "max 7 words"} — last scene only`;
+- "outro":    {"text": "max 7 words"} — last scene only
+EVERY scene ALSO has "media" and "query":
+- "media": "video" (real stock footage plays full-screen behind the graphics), "photo" (a stock photo the designer can use) or "none" (pure motion graphics).
+  Aim for about 60% "video", 25% "photo", 15% "none" ("none" suits numbers, charts, lists, quotes). Never two "none" in a row.
+- "query": 2-4 plain English words a stock site would match, concrete and visual (e.g. "server room lights", "person typing laptop", "city skyline night"). Never brand names or people's names (stock sites don't have them).`;
 
 // Step 2: write the spoken script, scene designs, title, description, tags and thumbnail text.
 export async function writeScript(ch, res, minutes) {
@@ -83,7 +87,7 @@ export async function writeScript(ch, res, minutes) {
       ` "description": "2 short paragraphs for YouTube search: what the video covers, keywords used naturally. No links, no hashtags, no < or > characters.",\n` +
       ` "tags": ["12-18 search tags, most specific first"],\n` +
       ` "hashtags": ["#three", "#hashtags", "#max"],\n` +
-      ` "sections": [ {"heading": "chapter name, max 5 words", "scenes": [ {"say": "spoken words", "type": "one of the scene types", ...that type's fields } ] } ]\n}\n` +
+      ` "sections": [ {"heading": "chapter name, max 5 words", "scenes": [ {"say": "spoken words", "type": "one of the scene types", "media": "video|photo|none", "query": "stock search", ...that type's fields } ] } ]\n}\n` +
       (short ? `Use 1 section with 6-9 scenes.` : `Use ${res.sources.length ? "one section per story plus an intro and an outro section" : "5-7 sections"}.`),
       { json: true, temperature: 0.7 });
 
