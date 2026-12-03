@@ -3,8 +3,6 @@ name: Daily videos
 on:
   # schedule:              # turned on after YouTube setup is done
   #   - cron: "30 1 * * *"  # every day 07:00 India time (GitHub uses UTC)
-  push:
-    paths: [".github/workflows/daily.yml"]
   workflow_dispatch:        # "Run workflow" button for a manual run
     inputs:
       channel:
