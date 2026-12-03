@@ -2,44 +2,61 @@ name: Daily videos
 
 on:
   # schedule:              # turned on after YouTube setup is done
-  #   - cron: "30 1 * * *"  # every day 07:00 India time (GitHub uses UTC)
-  workflow_dispatch:        # "Run workflow" button for a manual run
+  #   - cron: "30 1 * * *"  # every day 07:00 India time; each show goes public at its own US time (publishTime)
+  workflow_dispatch:        # "Run workflow" button
     inputs:
       channel:
-        description: "Only this channel (empty = all)"
+        description: "Only this show (ai-news, ai-short, world-short, facts-short; empty = all)"
         required: false
       upload:
         description: "Upload to YouTube (untick = test only, video saved as a download)"
         type: boolean
         default: false
+      minutes:
+        description: "Test length in minutes for long videos (empty = normal)"
+        required: false
 
 permissions:
-  contents: write           # to save each channel's history (also keeps the timer from being paused)
+  contents: write           # saves each show's history (also keeps the timer from being paused)
 
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 170
     strategy:
       fail-fast: false
-      max-parallel: 1       # one at a time: kinder to free API limits
+      max-parallel: 2
       matrix:
-        channel: [ai-news]  # add more here: ai-news, finance, general-knowledge, ...
+        channel: [ai-news, ai-short, world-short, facts-short]
     steps:
-      - name: Skip channels not asked for
+      - name: Skip shows not asked for
         id: gate
         run: |
-          if [ -n "${{ github.event.inputs.channel }}" ] && [ "${{ github.event.inputs.channel }}" != "${{ matrix.channel }}" ]; then echo "skip=1" >> $GITHUB_OUTPUT; fi
+          if [ -n "${{ github.event.inputs.channel }}" ] && [ "${{ github.event.inputs.channel }}" != "${{ matrix.channel }}" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != '1'
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.skip != '1'
         with: { node-version: 22, cache: npm }
-      - name: Install FFmpeg and packages
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != '1'
+        with: { python-version: "3.11" }
+      - name: Cache Kokoro voice model
+        if: steps.gate.outputs.skip != '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kokoro
+          key: kokoro-v1.0
+      - name: Install FFmpeg, voice and packages
         if: steps.gate.outputs.skip != '1'
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          npm ci
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+          pip install -q kokoro-onnx soundfile
+          mkdir -p ~/.cache/kokoro
+          cd ~/.cache/kokoro
+          [ -f kokoro-v1.0.onnx ] || curl -sSLf -o kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          [ -f voices-v1.0.bin ] || curl -sSLf -o voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          cd "$GITHUB_WORKSPACE" && npm ci
       - name: Make and upload the video
         if: steps.gate.outputs.skip != '1'
         env:
@@ -47,17 +64,29 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          # one token per channel; make.mjs picks YT_REFRESH_TOKEN_<CHANNEL>
-          YT_REFRESH_TOKEN_AI_NEWS: ${{ secrets.YT_REFRESH_TOKEN_AI_NEWS }}
-          YT_REFRESH_TOKEN_AI_UPDATES: ${{ secrets.YT_REFRESH_TOKEN_AI_UPDATES }}
-          YT_REFRESH_TOKEN_FINANCE: ${{ secrets.YT_REFRESH_TOKEN_FINANCE }}
-          YT_REFRESH_TOKEN_ENTERTAINMENT: ${{ secrets.YT_REFRESH_TOKEN_ENTERTAINMENT }}
-          YT_REFRESH_TOKEN_GENERAL_KNOWLEDGE: ${{ secrets.YT_REFRESH_TOKEN_GENERAL_KNOWLEDGE }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
-        run: node make.mjs --channel ${{ matrix.channel }} ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.upload != 'true') && '--no-upload' || '' }}
-      - name: Keep the test video as a download
+          TEST_MINUTES: ${{ github.event.inputs.minutes }}
+        run: |
+          EXTRA=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.upload }}" != "true" ]; then EXTRA="--no-upload"; fi
+          if [ -n "$TEST_MINUTES" ]; then EXTRA="$EXTRA --minutes $TEST_MINUTES"; fi
+          node make.mjs --channel ${{ matrix.channel }} $EXTRA
+      - name: Preview frames
+        if: steps.gate.outputs.skip != '1' && always()
+        run: |
+          for v in out/*/video.mp4; do
+            [ -f "$v" ] || continue
+            d=$(dirname "$v"); mkdir -p "$d/frames"
+            len=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$v")
+            for i in 1 2 3 4 5 6 7 8; do
+              t=$(awk -v l="$len" -v i="$i" 'BEGIN{printf "%.2f", l*i/9}')
+              ffmpeg -v error -y -ss "$t" -i "$v" -frames:v 1 -vf scale=640:-2 "$d/frames/f$i.jpg"
+            done
+          done
+      - name: Keep the video as a download
         if: steps.gate.outputs.skip != '1' && always()
         uses: actions/upload-artifact@v4
         with:
@@ -67,6 +96,8 @@ jobs:
             out/*/thumbnail.jpg
             out/*/description.txt
             out/*/script.json
+            out/*/frames/*.jpg
+            out/*/hf/index.html
           retention-days: 7
           if-no-files-found: ignore
       - name: Save history
@@ -77,4 +108,4 @@ jobs:
           git add state/ || true
           git diff --cached --quiet && exit 0
           git commit -m "history: ${{ matrix.channel }} $(date -u +%F)"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          for _ in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
