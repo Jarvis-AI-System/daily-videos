@@ -80,7 +80,7 @@ export async function designScenes(scenes, ctx, compDir) {
       for (const r of out.scenes || []) {
         const s = batch.find((x) => x.id === r.id);
         if (!s || !/<template[\s>]/.test(r.html || "") || !r.html.includes(`data-composition-id="${s.id}"`)) continue;
-        fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(r.html, s.id));
+        fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(r.html, s.id, s.photo));
         s.design = `compositions/${s.id}.html`;
         made++;
         for (const e of (r.sfx || []).slice(0, 3)) if (SFX.includes(e.file) && e.at >= 0 && e.at < s.dur) sfx.push({ file: e.file, at: +(s.start + e.at).toFixed(2) });
@@ -93,8 +93,15 @@ export async function designScenes(scenes, ctx, compDir) {
   return sfx;
 }
 
-// Safety net: a scene script that throws still registers an (empty) timeline, so one bad scene can't stall the render.
-function harden(html, id) {
+// Safety net: strip any media the designer invented (only the scene's own photo may stay), and make sure a scene
+// script that throws still registers an (empty) timeline, so one bad scene can't stall the render.
+function harden(html, id, photo) {
+  html = html
+    .replace(/<video[\s\S]*?<\/video>|<video[^>]*\/?>/gi, "")
+    .replace(/<audio[\s\S]*?<\/audio>|<audio[^>]*\/?>/gi, "")
+    .replace(/<source[^>]*>/gi, "")
+    .replace(/<img\b[^>]*>/gi, (tag) => (photo && tag.includes("assets/" + photo) ? tag : ""))
+    .replace(/url\((['"]?)(https?:)?\/\/[^)]*\)/gi, "none");
   return html.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) =>
     `<script>try{${body}}catch(e){console.error("scene ${id}",e);}window.__timelines=window.__timelines||{};if(!window.__timelines["${id}"])window.__timelines["${id}"]=gsap.timeline({paused:true});</script>`);
 }
@@ -107,7 +114,7 @@ export async function repairScenes(scenes, problems, ctx, compDir) {
   for (const s of bad) {
     try {
       const out = await ask(`${CONTRACT(W, H, ctx)}\n\nThis scene file fails the HyperFrames checker. Fix every problem, keep the design.\n\nPROBLEMS:\n${problems[s.id]}\n\nFILE:\n${fs.readFileSync(path.join(compDir, `${s.id}.html`), "utf8")}\n\nAnswer JSON: {"html":"<template ...>...</template>"}`, { json: true, temperature: 0.3 });
-      if (out.html?.includes(`data-composition-id="${s.id}"`)) { fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(out.html, s.id)); continue; }
+      if (out.html?.includes(`data-composition-id="${s.id}"`)) { fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(out.html, s.id, s.photo)); continue; }
     } catch (e) { log("repair failed:", s.id, e.message.slice(0, 120)); }
     s.design = null;
     fs.rmSync(path.join(compDir, `${s.id}.html`), { force: true });

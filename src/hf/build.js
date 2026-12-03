@@ -44,14 +44,24 @@ async function sfxFiles(dir) {
   }));
 }
 
+// Run the HyperFrames checker and collect its ERRORS per scene file (warnings are ignored).
 async function lintProblems(proj) {
   let text = "";
-  try { text = await run("npx", ["-y", HF, "lint"], { cwd: proj }); } catch (e) { text = e.message; }
+  try { text = await run("npx", ["-y", HF, "lint", "--json"], { cwd: proj }); } catch (err) { text = String(err.message); }
   const problems = {};
-  for (const line of text.split("\n")) {
-    const m = line.match(/compositions\/(s\d+)\.html/);
-    if (m && /error/i.test(line)) problems[m[1]] = (problems[m[1]] || "") + line.trim() + "\n";
-  }
+  let parsed = null;
+  try { parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { /* not JSON */ }
+  const add = (id, msg) => { problems[id] = (problems[id] || "") + msg + "\n"; };
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    const sev = String(o.severity || o.level || o.type || "").toLowerCase();
+    const where = JSON.stringify(o).match(/compositions\/(s\d+)\.html/);
+    if (where && sev.includes("error") && (o.message || o.code)) add(where[1], String(o.message || o.code).slice(0, 300) + (o.fix ? " Fix: " + o.fix : ""));
+    Object.values(o).forEach(walk);
+  };
+  if (parsed) walk(parsed);
+  else for (const line of text.split("\n")) { const m = line.match(/compositions\/(s\d+)\.html/); if (m && /error/i.test(line)) add(m[1], line.trim()); }
   return { problems, text };
 }
 

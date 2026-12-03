@@ -99,6 +99,8 @@ jobs:
             out/*/script.json
             out/*/frames/*.jpg
             out/*/hf/index.html
+            out/*/hf/compositions/*.html
+            out/*/lint.txt
           retention-days: 7
           if-no-files-found: ignore
       - name: Save history
