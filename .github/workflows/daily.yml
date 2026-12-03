@@ -1,0 +1,80 @@
+name: Daily videos
+
+on:
+  # schedule:              # turned on after YouTube setup is done
+  #   - cron: "30 1 * * *"  # every day 07:00 India time (GitHub uses UTC)
+  workflow_dispatch:        # "Run workflow" button for a manual run
+    inputs:
+      channel:
+        description: "Only this channel (empty = all)"
+        required: false
+      upload:
+        description: "Upload to YouTube (untick = test only, video saved as a download)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write           # to save each channel's history (also keeps the timer from being paused)
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1       # one at a time: kinder to free API limits
+      matrix:
+        channel: [ai-news]  # add more here: ai-news, finance, general-knowledge, ...
+    steps:
+      - name: Skip channels not asked for
+        id: gate
+        run: |
+          if [ -n "${{ github.event.inputs.channel }}" ] && [ "${{ github.event.inputs.channel }}" != "${{ matrix.channel }}" ]; then echo "skip=1" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != '1'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != '1'
+        with: { node-version: 22, cache: npm }
+      - name: Install FFmpeg and packages
+        if: steps.gate.outputs.skip != '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm ci
+      - name: Make and upload the video
+        if: steps.gate.outputs.skip != '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          # one token per channel; make.mjs picks YT_REFRESH_TOKEN_<CHANNEL>
+          YT_REFRESH_TOKEN_AI_NEWS: ${{ secrets.YT_REFRESH_TOKEN_AI_NEWS }}
+          YT_REFRESH_TOKEN_AI_UPDATES: ${{ secrets.YT_REFRESH_TOKEN_AI_UPDATES }}
+          YT_REFRESH_TOKEN_FINANCE: ${{ secrets.YT_REFRESH_TOKEN_FINANCE }}
+          YT_REFRESH_TOKEN_ENTERTAINMENT: ${{ secrets.YT_REFRESH_TOKEN_ENTERTAINMENT }}
+          YT_REFRESH_TOKEN_GENERAL_KNOWLEDGE: ${{ secrets.YT_REFRESH_TOKEN_GENERAL_KNOWLEDGE }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+        run: node make.mjs --channel ${{ matrix.channel }} ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.upload != 'true') && '--no-upload' || '' }}
+      - name: Keep the test video as a download
+        if: steps.gate.outputs.skip != '1' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.channel }}
+          path: |
+            out/*/video.mp4
+            out/*/thumbnail.jpg
+            out/*/description.txt
+            out/*/script.json
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Save history
+        if: steps.gate.outputs.skip != '1' && always()
+        run: |
+          git config user.name "daily-videos-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add state/ || true
+          git diff --cached --quiet && exit 0
+          git commit -m "history: ${{ matrix.channel }} $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
