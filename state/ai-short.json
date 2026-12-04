@@ -7,5 +7,14 @@
       "https://www.theverge.com/tech/1049659/google-pillowfort-labs-ai-experiment-gaming"
     ],
     "videoId": "QeprzBUH6Mc"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "Meet Qwen4-35B: Alibaba's New Multimodal AI Model",
+    "theme": "Qwen 4 launches cutting-edge on-device intelligence",
+    "links": [
+      "https://huggingface.co/blog/qwen4"
+    ],
+    "videoId": "NW8aPG6PVAE"
   }
 ]
