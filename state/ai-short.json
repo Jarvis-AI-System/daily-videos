@@ -16,5 +16,14 @@
       "https://huggingface.co/blog/qwen4"
     ],
     "videoId": "NW8aPG6PVAE"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "Gemini API Now Supports Mid-Conversation AI Updates",
+    "theme": "Google upgrades the Gemini API with dynamic mid-conversation instructions.",
+    "links": [
+      "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/"
+    ],
+    "videoId": "M33AiiT4rQw"
   }
 ]
