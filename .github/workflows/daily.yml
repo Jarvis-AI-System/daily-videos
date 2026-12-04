@@ -3,6 +3,7 @@ name: Daily videos
 on:
   schedule:
     - cron: "30 1 * * *"  # every day 07:00 India time; each show goes public at its own US time (publishTime)
+    - cron: "30 2 * * *"  # 08:00 India time backup: GitHub sometimes skips a timer; makes only shows not made yet today
   workflow_dispatch:        # "Run workflow" button
     inputs:
       channel:
@@ -18,6 +19,11 @@ on:
 
 permissions:
   contents: write           # saves each show's history (also keeps the timer from being paused)
+  actions: read             # the backup timer looks at today's earlier timed runs
+
+concurrency:                # timed runs wait for each other, so the backup sees what the 07:00 run made
+  group: ${{ github.event_name == 'schedule' && 'daily-schedule' || format('hand-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 jobs:
   make:
@@ -29,10 +35,22 @@ jobs:
       matrix:
         channel: [ai-news, ai-short]   # world-short and facts-short are kept in channels/ but not run daily
     steps:
-      - name: Skip shows not asked for
+      - name: Skip shows not asked for, or already made today by a timed run
         id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHOW: ${{ matrix.channel }}
         run: |
-          if [ -n "${{ github.event.inputs.channel }}" ] && [ "${{ github.event.inputs.channel }}" != "${{ matrix.channel }}" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "${{ github.event.inputs.channel }}" ] && [ "${{ github.event.inputs.channel }}" != "$SHOW" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "${{ github.event_name }}" = "schedule" ] || exit 0
+          today=$(date -u +%F)
+          for id in $(gh api "repos/$REPO/actions/workflows/daily.yml/runs?event=schedule&created=>=$today&per_page=20" --jq '.workflow_runs[].id'); do
+            [ "$id" = "${{ github.run_id }}" ] && continue
+            ok=$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq "[.jobs[] | select(.name == \"make ($SHOW)\" and .conclusion == \"success\")] | length")
+            if [ "$ok" != "0" ]; then echo "$SHOW already made today by run $id - skipping"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
+          echo "$SHOW not made yet today - making it"
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != '1'
       - uses: actions/setup-node@v4
