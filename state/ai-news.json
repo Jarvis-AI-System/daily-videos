@@ -38,5 +38,22 @@
       "https://openai.com/business/customer-stories/pillsbury"
     ],
     "videoId": "twmZCiGbDgs"
+  },
+  {
+    "date": "2026-12-05",
+    "title": "Nvidia’s Legal Crisis and OpenAI’s $50B Revenue Stall: AI News",
+    "theme": "Chip demand surges with TSMC's massive expansion while Nvidia and OpenAI face escalating regulatory, financial, and internal pressures.",
+    "links": [
+      "https://techcrunch.com/2026/12/04/tsmc-adds-100b-to-arizona-factory-because-everyone-is-thirsty-for-chips/",
+      "https://techcrunch.com/2026/12/04/openais-annualized-revenue-reportedly-hovers-at-50b/",
+      "https://techcrunch.com/2026/12/04/in-new-sec-filing-nvidia-faults-its-own-bosses-as-huang-probe-continues/",
+      "https://techcrunch.com/2026/12/04/jensen-huangs-testimony-has-made-nvidias-mess-a-lot-bigger/",
+      "https://www.theverge.com/policy/1050553/trump-jensen-huang-testimony-babe-ruth",
+      "https://techcrunch.com/2026/12/04/openai-is-restricting-its-independent-evaluators-apollo-research-exec-says/",
+      "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+      "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach",
+      "https://arstechnica.com/ai/2026/12/robo-soldier-startup-imploding-after-co-founder-firing-missed-payrolls/"
+    ],
+    "videoId": "yDJfv4SK6wI"
   }
 ]
