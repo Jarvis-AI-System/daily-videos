@@ -34,5 +34,14 @@
       "https://techcrunch.com/2026/12/04/tsmc-adds-100b-to-arizona-factory-because-everyone-is-thirsty-for-chips/"
     ],
     "videoId": "baujB1GPruU"
+  },
+  {
+    "date": "2026-12-06",
+    "title": "OpenAI And Anthropic Find Major Internet Security Flaws",
+    "theme": "OpenAI and Anthropic reveal foundational math vulnerabilities in internet cryptography",
+    "links": [
+      "https://www.theverge.com/ai-artificial-intelligence/1050928/openai-anthropic-weaknesses-internet-cryptography"
+    ],
+    "videoId": "FSZZL3WdKpE"
   }
 ]
