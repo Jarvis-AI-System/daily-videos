@@ -5,6 +5,7 @@ import path from "node:path";
 import { ROOT, run, log, duration } from "../util.js";
 import { findClip, findPhoto } from "../stock.js";
 import { designScenes, repairScenes, reviewScenes, SFX } from "./designer.js";
+import { pickLook } from "./looks.js";
 
 const HF = "hyperframes@0.10.10";
 const HF_SHA = "6aee7fec1652744b90d522576879c5528ea21eb4";
@@ -102,7 +103,10 @@ export async function buildAndRender(script, ch, work, outFile) {
   log(`media: ${videos.length} footage clips, ${script.scenes.filter((s) => s.photo).length} photos`);
 
   // the AI motion designer writes each scene
-  const ctx = { portrait, channel: ch.name, show: ch.show || ch.name, colors: { accent2: "#ff3d81", ...ch.colors } };
+  // today's look: a different palette, background and mood every day (set "look": "fixed" in the channel file to keep the brand colours)
+  const look = ch.look === "fixed" ? null : pickLook(ch.id || ch.name);
+  const ctx = { portrait, channel: ch.name, show: ch.show || ch.name, colors: { accent2: "#ff3d81", ...ch.colors, ...(look?.colors || {}) }, look, seed: Math.floor(Date.now() / 864e5) % 97 };
+  if (look) log(`look: ${look.name} (${look.bg} background)`);
   let sfx = await designScenes(script.scenes, ctx, comps);
 
   // voice, sound effects, music
@@ -133,7 +137,7 @@ export async function buildAndRender(script, ch, work, outFile) {
       width: W, height: H, duration: total, seed: Math.floor(Date.now() / 864e5) % 97,
       channel: ch.name, show: ch.show || ch.name, captions: ch.captions !== false,
       date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }),
-      colors: ctx.colors,
+      colors: ctx.colors, bg: ctx.look?.bg || "blobs",
       scenes: script.scenes.map(({ audio, words, ...s }) => s),
     };
     const c = ctx.colors, u = Math.min(W, H) / 1080;

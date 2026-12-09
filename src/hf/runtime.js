@@ -41,6 +41,27 @@
     tl.to(d, { y: `-=${H * (0.3 + rnd() * 0.5)}`, x: `+=${(rnd() - 0.5) * 200}`, duration: total, ease: "none" }, 0);
   }
 
+  // ---------- Look-specific background layer: today's look picks rings, stripes or swinging light beams ----------
+  const kind = V.bg || "blobs";
+  const layer = (css) => { const d = el("div", "", bg); d.style.cssText = "position:absolute;pointer-events:none;" + css; return d; };
+  if (kind === "rings") {
+    const r0 = Math.min(W, H) * 0.5, per = Math.max(3, total / 4);
+    for (let i = 0; i < 5; i++) {
+      const r = layer(`left:50%;top:50%;width:${r0}px;height:${r0}px;margin:-${r0 / 2}px 0 0 -${r0 / 2}px;border:${px(3)} solid ${A};border-radius:50%;opacity:0`);
+      for (let t0 = (i * per) / 5; t0 < total; t0 += per) tl.fromTo(r, { scale: 0.3, opacity: 0.5 }, { scale: 3.2, opacity: 0, duration: Math.min(per, total - t0), ease: "power1.out" }, t0);
+    }
+  } else if (kind === "stripes") {
+    const s = layer(`left:-50%;top:-50%;width:200%;height:200%;opacity:0.1;background:repeating-linear-gradient(115deg,${A2} 0 ${W * 0.04}px,transparent ${W * 0.04}px ${W * 0.12}px)`);
+    tl.fromTo(s, { x: 0 }, { x: W * 0.12, duration: total, ease: "none" }, 0);
+  } else if (kind === "spotlight") {
+    const n = Math.max(2, Math.ceil(total / 6));
+    for (let i = 0; i < 2; i++) {
+      const b = layer(`left:${i ? 60 : 10}%;top:-20%;width:${W * 0.5}px;height:${H * 1.5}px;opacity:0.16;background:linear-gradient(180deg,${i ? A2 : A},transparent 80%);transform-origin:50% 0`);
+      gsap.set(b, { rotation: i ? 20 : -20 });
+      for (let k = 0; k < n; k++) tl.to(b, { rotation: (rnd() - 0.5) * 50, duration: total / n, ease: "sine.inOut" }, (k * total) / n);
+    }
+  }
+
   // ---------- Scene templates ----------
   const T = {};
 

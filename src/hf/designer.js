@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ask } from "../gemini.js";
 import { log } from "../util.js";
+import { assignRecipes } from "./looks.js";
 
 const HF_SHA = "6aee7fec1652744b90d522576879c5528ea21eb4"; // pinned HyperFrames rulebook version
 const RULES = ["skills/hyperframes/SKILL.md", "skills/hyperframes/references/motion.md", "skills/hyperframes/references/format.md", "skills/hyperframes/references/film.md"];
@@ -29,17 +30,22 @@ function brief(s, i, ctx) {
 duration: ${s.dur.toFixed(2)} s (local time 0 → ${s.dur.toFixed(2)})
 voice says: "${s.say.replace(/\*/g, "")}"
 word timing: ${s.words.map((w) => `${w.t.toFixed(1)}s ${w.w}`).join(" · ")}
-design hint from the writer: ${s.type} ${JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !["say", "type", "heading", "id", "dur", "start", "voice", "audio", "words", "clip", "photo", "query", "design"].includes(k))))}
-media: ${media}`;
+design hint from the writer: ${s.type} ${JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !["say", "type", "heading", "id", "dur", "start", "voice", "audio", "words", "clip", "photo", "query", "design", "recipe"].includes(k))))}
+media: ${media}
+MOTION RECIPE (required hero of this scene — build it for real, with the scene's own words/numbers; do NOT fall back to plain text): ${s.recipe || "any strong motion graphic"}
+${s.clip ? "" : `OWN BACKGROUND (required): paint this scene's own animated background layer (moving gradient, rotating shapes, scanning lines, light sweep, drifting grid — whatever fits the look) so the frame is never a flat or static backdrop. ${s.photo ? "" : "Do not rely on the shared background."}`}`;
 }
 
 const CONTRACT = (W, H, ctx) => `You are a senior motion designer making a ${ctx.portrait ? "vertical 9:16 YouTube Short" : "16:9 YouTube video"} for the channel "${ctx.channel}" (show: ${ctx.show}).
 Canvas ${W}x${H}, 30 fps. Brand: background ${ctx.colors.background.join(" → ")}, accent ${ctx.colors.accent}, second accent ${ctx.colors.accent2}. Fonts available by name: "Anton" (condensed display, headlines/numbers) and "Poppins" (weights 600/700, body). GSAP 3 is loaded globally.
+${ctx.look ? `TODAY'S LOOK "${ctx.look.name}" (this video only — it is deliberately different from other days): ${ctx.look.feel}. Use these colours and this mood in every scene; the colours above are already today's.` : ""}
 
 LEVEL: top-tier YouTube editing (think Johnny Harris, Vox, Kurzgesagt, ColdFusion, MKBHD Shorts). Every scene is a designed shot: layered depth, purposeful motion,
 kinetic typography synced to the words, numbers that count, diagrams that build, cards with real hierarchy, camera-like moves (push-ins, parallax, rack focus via scale/blur on shapes — not on video).
 Something new must happen on screen at least every 1.5 seconds. Animate IN on the matching spoken word (use the word timing). End every scene in a clean held state 0.2 s before its end.
-NEVER: plain centered text alone, bullet points without motion design, clip-art, emoji, lorem ipsum, invented facts or numbers not in the voice line.
+NEVER: plain centered text alone, text that only types or fades in as its only motion, bullet points without motion design, clip-art, emoji, lorem ipsum, invented facts or numbers not in the voice line.
+VARIETY IS THE JOB: each scene has its own MOTION RECIPE below. Build exactly that graphic; do not reuse another scene's layout, entrance, easing or composition. Adjacent scenes must look clearly different (different layout grid, different hero shape, different direction of movement) while sharing today's colours and fonts.
+Every scene needs at least 3 different kinds of motion (e.g. a shape drawing, a number counting, a camera push, a mask wipe, a parallax drift) — not just text appearing.
 
 FOOTAGE SCENES: the stock video IS the hero. It must stay clearly visible: no full-frame background, no overlay darker than 35% over the whole frame;
 use a local gradient or panel only behind the text. Graphics sit on top of the footage like a premium news/explainer edit.
@@ -71,13 +77,14 @@ export async function designScenes(scenes, ctx, compDir) {
   const [W, H] = portrait ? [1080, 1920] : [1920, 1080];
   const book = await rules(portrait);
   const sfx = [];
+  assignRecipes(scenes, ctx.seed || 0); // a different motion graphic for every scene
   // a few scenes per call keeps answers complete and consistent
   const batches = [];
   for (let i = 0; i < scenes.length; i += portrait ? 4 : 5) batches.push(scenes.slice(i, i + (portrait ? 4 : 5)));
   let made = 0;
   for (const batch of batches) {
     const prompt = `${CONTRACT(W, H, ctx)}\n\nHYPERFRAMES RULEBOOK (follow it; ignore its CLI/Studio/agent-workflow instructions, you only write scene files):\n${book}\n\n` +
-      `Design these scenes so they flow as one film (vary layouts, keep one visual language):\n\n${batch.map((s) => brief(s, scenes.indexOf(s), { count: scenes.length })).join("\n\n")}\n\n` +
+      `Design these scenes so they flow as one film (same colours and fonts, but every scene a different layout and a different motion graphic — follow each scene's MOTION RECIPE; earlier scenes in this video used: ${scenes.filter((x) => x.recipe && !batch.includes(x) && scenes.indexOf(x) < scenes.indexOf(batch[0])).slice(-4).map((x) => x.recipe.split(":")[0]).join(", ") || "none yet"}):\n\n${batch.map((s) => brief(s, scenes.indexOf(s), { count: scenes.length })).join("\n\n")}\n\n` +
       `Answer JSON: {"scenes":[{"id":"<scene id>","html":"<template ...>...</template>","sfx":[{"file":"whoosh","at":0.0}]}]}`;
     try {
       const out = await ask(prompt, { json: true, temperature: 0.9 });
@@ -124,6 +131,7 @@ export async function reviewScenes(scenes, frames, ctx, compDir) {
 Score each 1-10 against top-tier channels (Vox, Johnny Harris, ColdFusion, MKBHD Shorts). Be strict: 7 = good enough to publish.
 Look for: text too small or unreadable, overlapping or cut-off text, large empty areas, footage hidden under dark layers, weak hierarchy, things in the
 bottom ${ctx.portrait ? "35%" : "22%"} caption zone, broken or placeholder-looking layout, boring centered text.
+Also score VARIETY and MOTION: a scene whose only motion is text appearing, that has a flat static background, or that looks like the scene next to it (same layout, same hero shape) loses 2 points. Say what motion graphic is missing.
 Answer JSON: {"reviews":[{"id":"s01","score":6,"problems":"concrete fixes, e.g. headline 2x bigger, move card to centre, lighten overlay"}]}`,
         { json: true, temperature: 0.2, images: chunk.map((id) => ({ label: `SCENE ${id}: "${scenes.find((s) => s.id === id).say.replace(/\*/g, "").slice(0, 120)}"`, jpeg: frames[id] })) });
       reviews.push(...(out.reviews || []));
@@ -136,7 +144,7 @@ Answer JSON: {"reviews":[{"id":"s01","score":6,"problems":"concrete fixes, e.g. 
     const s = scenes.find((x) => x.id === r.id);
     try {
       const out = await ask(`${CONTRACT(W, H, ctx)}\n\nThe still above is this scene mid-way. The creative director scored it ${r.score}/10: ${r.problems}\n` +
-        `Redesign it to reach 9/10. Keep the same timing and words.\n\n${brief(s, scenes.indexOf(s), { count: scenes.length })}\n\nCURRENT FILE:\n${fs.readFileSync(path.join(compDir, `${s.id}.html`), "utf8")}\n\n` +
+        `Redesign it to reach 9/10. Keep the same timing and words, and keep this scene's MOTION RECIPE (make it richer, do not swap it for plain text).\n\n${brief(s, scenes.indexOf(s), { count: scenes.length })}\n\nCURRENT FILE:\n${fs.readFileSync(path.join(compDir, `${s.id}.html`), "utf8")}\n\n` +
         `Answer JSON: {"html":"<template ...>...</template>"}`, { json: true, temperature: 0.7, images: [{ label: `CURRENT ${s.id}`, jpeg: frames[s.id] }] });
       if (out.html?.includes(`data-composition-id="${s.id}"`)) { fs.writeFileSync(path.join(compDir, `${s.id}.html`), harden(out.html, s.id, s.photo)); redone++; }
     } catch (e) { log("redesign failed:", s.id, e.message.slice(0, 120)); }

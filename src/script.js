@@ -88,7 +88,7 @@ export async function writeScript(ch, res, minutes) {
       ` "tags": ["12-18 search tags, most specific first"],\n` +
       ` "hashtags": ["#three", "#hashtags", "#max"],\n` +
       ` "sections": [ {"heading": "chapter name, max 5 words", "scenes": [ {"say": "spoken words", "type": "one of the scene types", "media": "video|photo|none", "query": "stock search", ...that type's fields } ] } ]\n}\n` +
-      (short ? `Use 1 section with 6-9 scenes.` : `Use ${res.sources.length ? "one section per story plus an intro and an outro section" : "5-7 sections"}.`),
+      (short ? `Use 1 section with 11-14 scenes. Each scene is ONE short beat of 6-12 spoken words (about 3 seconds) so the picture changes every ~3 s. Use at least 5 different scene types, and never the same type twice in a row.` : `Use ${res.sources.length ? "one section per story plus an intro and an outro section" : "5-7 sections"}.`),
       { json: true, temperature: 0.7 });
 
     const scenes = (out.sections || []).flatMap((s) => (s.scenes || []).filter((sc) => sc.say).map((sc) => ({ ...sc, heading: s.heading })));
