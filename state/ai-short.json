@@ -106,5 +106,14 @@
       "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/"
     ],
     "videoId": "gUavEftl7vU"
+  },
+  {
+    "date": "2026-12-14",
+    "title": "Meta is Destroying Millions of Books to Train AI",
+    "theme": "Meta goes to extreme physical lengths for training data as AI copyright battles escalate.",
+    "links": [
+      "https://www.theverge.com/tech/1055677/meta-project-vellum-book-scanning"
+    ],
+    "videoId": "gExS9qq7tUE"
   }
 ]
