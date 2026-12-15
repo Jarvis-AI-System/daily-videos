@@ -115,5 +115,14 @@
       "https://www.theverge.com/tech/1055677/meta-project-vellum-book-scanning"
     ],
     "videoId": "gExS9qq7tUE"
+  },
+  {
+    "date": "2026-12-15",
+    "title": "Google Gemini 4 Solves 30-Year Physics Mystery",
+    "theme": "Google advances the frontier with the launch of Gemini 4 and scientific acceleration tools.",
+    "links": [
+      "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/"
+    ],
+    "videoId": "qGAlFirEhuY"
   }
 ]
