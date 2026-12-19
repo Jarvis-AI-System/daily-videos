@@ -151,5 +151,14 @@
       "https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/"
     ],
     "videoId": "gCHO_GTIps8"
+  },
+  {
+    "date": "2026-12-19",
+    "title": "OpenAI Launches GPT-Live-1.2 with Real-Time Video",
+    "theme": "OpenAI releases GPT-Live-1.2, introducing full-duplex real-time video chat to ChatGPT and the API.",
+    "links": [
+      "https://openai.com/index/introducing-gpt-live-1-2"
+    ],
+    "videoId": "QwenFQ5d83k"
   }
 ]
