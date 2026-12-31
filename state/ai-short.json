@@ -241,5 +241,14 @@
       "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training"
     ],
     "videoId": "_g4CuzBD1nE"
+  },
+  {
+    "date": "2026-12-31",
+    "title": "FBI Investigates Google Gemini Code Breach",
+    "theme": "FBI investigates major security breach involving stolen Google Gemini AI model code",
+    "links": [
+      "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi"
+    ],
+    "videoId": "NTlNhPqxSFw"
   }
 ]
