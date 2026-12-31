@@ -397,5 +397,17 @@
       "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/"
     ],
     "videoId": "COuRo1GJtEI"
+  },
+  {
+    "date": "2026-12-31",
+    "title": "FBI Investigates Google AI Breach, Nvidia’s Cloud Strategy Shifts",
+    "theme": "A year-end reckoning for AI security and the stability of the compute-lending market.",
+    "links": [
+      "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
+      "https://www.theverge.com/ai-artificial-intelligence/1063028/nvidia-neocloud-coreweave-financing",
+      "https://www.theverge.com/ai-artificial-intelligence/1061417/ai-security-hugging-face-openai-anthropic",
+      "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature"
+    ],
+    "videoId": "KcpxLYZLbCI"
   }
 ]
