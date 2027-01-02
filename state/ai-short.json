@@ -259,5 +259,14 @@
       "https://techcrunch.com/2026/12/31/ai-is-coming-up-with-math-that-even-experts-find-strange/"
     ],
     "videoId": "EkzzAgEYl70"
+  },
+  {
+    "date": "2027-01-02",
+    "title": "Anthropic Admits Unintentional User Data Sharing",
+    "theme": "Major AI privacy and data leak breaches hit prominent assistant platforms.",
+    "links": [
+      "https://www.theverge.com/ai-artificial-intelligence/1063985/anthropic-claude-chat-location-data-sift"
+    ],
+    "videoId": "zoarj0Clh0Y"
   }
 ]
